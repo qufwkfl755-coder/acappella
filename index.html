@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>아카펠라 화음 메이커 - 진동수와 진폭 조절 게임</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Pretendard:wght@400;600;700;800&display=swap');
+        body {
+            font-family: 'Pretendard', sans-serif;
+            background-color: #0f172a;
+        }
+        .glow-green {
+            box-shadow: 0 0 15px rgba(34, 197, 94, 0.6);
+        }
+        .glow-blue {
+            box-shadow: 0 0 15px rgba(59, 130, 246, 0.6);
+        }
+        .glow-gold {
+            box-shadow: 0 0 25px rgba(234, 179, 8, 0.8);
+        }
+    </style>
+</head>
+<body class="text-slate-100 min-h-screen flex flex-col justify-between pb-8">
+
+    <!-- 헤더 -->
+    <header class="bg-slate-900/80 backdrop-blur-md border-b border-slate-800 sticky top-0 z-50 px-6 py-4">
+        <div class="max-w-6xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="bg-gradient-to-tr from-indigo-500 to-purple-500 p-2.5 rounded-xl shadow-lg">
+                    <i class="fa-solid fa-music text-2xl text-white animate-pulse"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-black bg-clip-text text-transparent bg-gradient-to-r from-indigo-400 via-purple-400 to-pink-400">
+                        아카펠라 화음 마스터!
+                    </h1>
+                    <p class="text-xs text-slate-400">각 가수 고유의 목소리 맵시(파형)를 조절해 완벽한 화음을 만드세요!</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-3">
+                <button id="btn-help" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-4 py-2 rounded-lg text-sm font-medium transition duration-200 flex items-center gap-2">
+                    <i class="fa-regular fa-circle-question"></i> 원리 학습
+                </button>
+                <button id="btn-audio-init" class="bg-indigo-600 hover:bg-indigo-500 text-white px-5 py-2 rounded-lg text-sm font-semibold transition duration-200 shadow-md flex items-center gap-2">
+                    <i id="audio-btn-icon" class="fa-solid fa-play"></i> <span id="audio-btn-text">소리 켜기</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 메인 콘텐츠 -->
+    <main class="max-w-6xl w-full mx-auto px-4 py-6 flex-grow grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- 왼쪽: 게임 설명 및 상태판 -->
+        <div class="lg:col-span-4 flex flex-col gap-6">
+            <!-- 미션 및 가이드 카드 -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl">
+                <h2 class="text-lg font-bold text-indigo-400 mb-3 flex items-center gap-2">
+                    <i class="fa-solid fa-bullseye"></i> 오늘의 미션
+                </h2>
+                <p class="text-sm text-slate-300 leading-relaxed mb-4">
+                    네 명의 가수가 고유의 목소리 파형을 뽐내며 노래하고 있습니다. 서로 음높이와 크기를 조율하여 최고의 화음(<span class="text-yellow-400 font-bold">C Major 코드</span>)을 완성해 주세요!
+                </p>
+                
+                <!-- 문제 리스트 -->
+                <div class="space-y-3.5 text-xs">
+                    <div class="flex items-start gap-2.5 p-2.5 rounded-lg bg-slate-950 border border-red-950/40">
+                        <span class="w-5 h-5 rounded-full bg-red-500/20 text-red-400 flex items-center justify-center font-bold flex-shrink-0">세</span>
+                        <div>
+                            <p class="font-bold text-red-300">세찬 (베이스) — 부드러운 사인파</p>
+                            <p class="text-slate-400">현재 <strong class="text-red-400">음이 너무 낮습니다.</strong> 진동수를 높여서 안정적인 <span class="text-yellow-400 font-semibold">도(C3)</span> 음으로 맞추세요. (타겟 주파수: 130Hz)</p>
+                        </div>
+                    </div>
+                    <div class="flex items-start gap-2.5 p-2.5 rounded-lg bg-slate-950 border border-orange-950/40">
+                        <span class="w-5 h-5 rounded-full bg-orange-500/20 text-orange-400 flex items-center justify-center font-bold flex-shrink-0">지</span>
+                        <div>
+                            <p class="font-bold text-orange-300">지효 (테너) — 따뜻한 2배음 조합</p>
+                            <p class="text-slate-400">현재 <strong class="text-orange-400">목소리가 너무 작아</strong> 묻힙니다. 진폭을 키우고, <span class="text-yellow-400 font-semibold">미(E3)</span> 음을 찾으세요. (타겟 주파수: 165Hz)</p>
+                        </div>
+                    </div>
+                    <div class="flex items-start gap-2.5 p-2.5 rounded-lg bg-slate-950 border border-pink-950/40">
+                        <span class="w-5 h-5 rounded-full bg-pink-500/20 text-pink-400 flex items-center justify-center font-bold flex-shrink-0">재</span>
+                        <div>
+                            <p class="font-bold text-pink-300">재석 (알토) — 독특한 홀수 배음</p>
+                            <p class="text-slate-400">현재 <strong class="text-pink-400">음이 너무 높습니다.</strong> 진동수를 낮춰서 아름다운 <span class="text-yellow-400 font-semibold">솔(G3)</span> 음으로 유도하세요. (타겟 주파수: 196Hz)</p>
+                        </div>
+                    </div>
+                    <div class="flex items-start gap-2.5 p-2.5 rounded-lg bg-slate-950 border border-blue-950/40">
+                        <span class="w-5 h-5 rounded-full bg-blue-500/20 text-blue-400 flex items-center justify-center font-bold flex-shrink-0">광</span>
+                        <div>
+                            <p class="font-bold text-blue-300">광수 (소프라노) — 밝고 뾰족한 고주파</p>
+                            <p class="text-slate-400">현재 <strong class="text-blue-400">소리가 너무 커서</strong> 튑니다. 진폭을 줄이고, 맑은 하이 <span class="text-yellow-400 font-semibold">도(C4)</span> 음으로 조율하세요. (타겟 주파수: 261Hz)</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 미션 클리어 상태 보드 -->
+            <div id="status-card" class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl flex-grow flex flex-col justify-center items-center text-center relative overflow-hidden min-h-[180px]">
+                <div id="status-unresolved" class="space-y-3">
+                    <div class="inline-flex p-3 bg-indigo-500/10 text-indigo-400 rounded-full mb-1">
+                        <i class="fa-solid fa-arrows-spin text-2xl animate-spin"></i>
+                    </div>
+                    <h3 class="font-bold text-lg text-slate-200">화음을 튜닝하는 중...</h3>
+                    <p class="text-xs text-slate-400 max-w-xs">가수들의 진폭과 진동수 게이지를 각각 올바른 범위(초록색 가이드 영역)로 맞추세요!</p>
+                </div>
+
+                <div id="status-resolved" class="hidden space-y-3 z-10">
+                    <div class="inline-flex p-4 bg-yellow-500 text-slate-950 rounded-full mb-1 animate-bounce shadow-lg glow-gold">
+                        <i class="fa-solid fa-trophy text-2xl"></i>
+                    </div>
+                    <h3 class="font-black text-xl text-yellow-400">★ 미션 클리어! ★</h3>
+                    <p class="text-sm font-semibold text-emerald-400">완벽하고 아름다운 C Major 화음 완성!</p>
+                    <p class="text-xs text-slate-300">천상의 아카펠라 소리를 감상해 보세요.</p>
+                </div>
+                <!-- 배경 불빛 효과 -->
+                <div id="glow-bg" class="absolute -bottom-10 -right-10 w-32 h-32 bg-indigo-500/5 rounded-full blur-2xl transition-all duration-700"></div>
+            </div>
+        </div>
+
+        <!-- 오른쪽: 가수 파형 및 컨트롤러 세션 -->
+        <div class="lg:col-span-8 flex flex-col gap-5">
+            <!-- 네 명의 가수 모니터링 및 조작단 -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                
+                <!-- 세찬 (A) -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between hover:border-slate-700 transition duration-200 relative overflow-hidden" id="card-singer-0">
+                    <div class="flex justify-between items-center mb-2">
+                        <div class="flex items-center gap-2">
+                            <span class="w-6 h-6 rounded-lg bg-red-500 text-slate-950 font-black flex items-center justify-center text-xs">세</span>
+                            <h3 class="font-bold text-sm text-slate-200">세찬 <span class="text-xs text-slate-400">(베이스)</span></h3>
+                        </div>
+                        <span id="singer-0-badge" class="text-[10px] px-2 py-0.5 rounded-full font-semibold bg-red-500/10 text-red-400 border border-red-500/20">음이 너무 낮음!</span>
+                    </div>
+                    <!-- 파형 캔버스 -->
+                    <div class="relative w-full h-24 bg-slate-950 rounded-xl border border-slate-800 overflow-hidden mb-3">
+                        <canvas id="canvas-singer-0" class="w-full h-full"></canvas>
+                        <span class="absolute top-1 right-2 text-[10px] text-red-400 font-mono"><i class="fa-solid fa-wave-sine"></i> 세찬 파형 (Pure Sine)</span>
+                    </div>
+                    <!-- 슬라이더 및 수치 -->
+                    <div class="space-y-3">
+                        <!-- 진동수(주파수) 조절 -->
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="text-slate-400"><i class="fa-solid fa-wave-square mr-1"></i>진동수 (Pitch)</span>
+                                <span class="font-semibold text-indigo-400" id="val-freq-0">80 Hz</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-[10px] text-slate-500">낮음</span>
+                                <input type="range" id="slide-freq-0" min="60" max="200" value="80" class="w-full accent-indigo-500 bg-slate-800 h-1.5 rounded-lg appearance-none cursor-pointer">
+                                <span class="text-[10px] text-slate-500">높음</span>
+                            </div>
+                        </div>
+                        <!-- 진폭(소리 크기) 조절 -->
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="text-slate-400"><i class="fa-solid fa-volume-high mr-1"></i>진폭 (Volume)</span>
+                                <span class="font-semibold text-purple-400" id="val-amp-0">0.5</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-[10px] text-slate-500">작음</span>
+                                <input type="range" id="slide-amp-0" min="0" max="1" step="0.01" value="0.5" class="w-full accent-purple-500 bg-slate-800 h-1.5 rounded-lg appearance-none cursor-pointer">
+                                <span class="text-[10px] text-slate-500">큼</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 지효 (B) -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between hover:border-slate-700 transition duration-200 relative overflow-hidden" id="card-singer-1">
+                    <div class="flex justify-between items-center mb-2">
+                        <div class="flex items-center gap-2">
+                            <span class="w-6 h-6 rounded-lg bg-orange-500 text-slate-950 font-black flex items-center justify-center text-xs">지</span>
+                            <h3 class="font-bold text-sm text-slate-200">지효 <span class="text-xs text-slate-400">(테너)</span></h3>
+                        </div>
+                        <span id="singer-1-badge" class="text-[10px] px-2 py-0.5 rounded-full font-semibold bg-orange-500/10 text-orange-400 border border-orange-500/20">목소리가 너무 작음!</span>
+                    </div>
+                    <!-- 파형 캔버스 -->
+                    <div class="relative w-full h-24 bg-slate-950 rounded-xl border border-slate-800 overflow-hidden mb-3">
+                        <canvas id="canvas-singer-1" class="w-full h-full"></canvas>
+                        <span class="absolute top-1 right-2 text-[10px] text-orange-400 font-mono"><i class="fa-solid fa-wave-sine"></i> 지효 파형 (Warm Peaks)</span>
+                    </div>
+                    <!-- 슬라이더 및 수치 -->
+                    <div class="space-y-3">
+                        <!-- 진동수(주파수) 조절 -->
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="text-slate-400"><i class="fa-solid fa-wave-square mr-1"></i>진동수 (Pitch)</span>
+                                <span class="font-semibold text-indigo-400" id="val-freq-1">120 Hz</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-[10px] text-slate-500">낮음</span>
+                                <input type="range" id="slide-freq-1" min="100" max="240" value="120" class="w-full accent-indigo-500 bg-slate-800 h-1.5 rounded-lg appearance-none cursor-pointer">
+                                <span class="text-[10px] text-slate-500">높음</span>
+                            </div>
+                        </div>
+                        <!-- 진폭(소리 크기) 조절 -->
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="text-slate-400"><i class="fa-solid fa-volume-high mr-1"></i>진폭 (Volume)</span>
+                                <span class="font-semibold text-purple-400" id="val-amp-1">0.1</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-[10px] text-slate-500">작음</span>
+                                <input type="range" id="slide-amp-1" min="0" max="1" step="0.01" value="0.1" class="w-full accent-purple-500 bg-slate-800 h-1.5 rounded-lg appearance-none cursor-pointer">
+                                <span class="text-[10px] text-slate-500">큼</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 재석 (C) -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between hover:border-slate-700 transition duration-200 relative overflow-hidden" id="card-singer-2">
+                    <div class="flex justify-between items-center mb-2">
+                        <div class="flex items-center gap-2">
+                            <span class="w-6 h-6 rounded-lg bg-pink-500 text-slate-950 font-black flex items-center justify-center text-xs">재</span>
+                            <h3 class="font-bold text-sm text-slate-200">재석 <span class="text-xs text-slate-400">(알토)</span></h3>
+                        </div>
+                        <span id="singer-2-badge" class="text-[10px] px-2 py-0.5 rounded-full font-semibold bg-pink-500/10 text-pink-400 border border-pink-500/20">음이 너무 높음!</span>
+                    </div>
+                    <!-- 파형 캔버스 -->
+                    <div class="relative w-full h-24 bg-slate-950 rounded-xl border border-slate-800 overflow-hidden mb-3">
+                        <canvas id="canvas-singer-2" class="w-full h-full"></canvas>
+                        <span class="absolute top-1 right-2 text-[10px] text-pink-400 font-mono"><i class="fa-solid fa-wave-sine"></i> 재석 파형 (Hollow Wave)</span>
+                    </div>
+                    <!-- 슬라이더 및 수치 -->
+                    <div class="space-y-3">
+                        <!-- 진동수(주파수) 조절 -->
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="text-slate-400"><i class="fa-solid fa-wave-square mr-1"></i>진동수 (Pitch)</span>
+                                <span class="font-semibold text-indigo-400" id="val-freq-2">310 Hz</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-[10px] text-slate-500">낮음</span>
+                                <input type="range" id="slide-freq-2" min="150" max="350" value="310" class="w-full accent-indigo-500 bg-slate-800 h-1.5 rounded-lg appearance-none cursor-pointer">
+                                <span class="text-[10px] text-slate-500">높음</span>
+                            </div>
+                        </div>
+                        <!-- 진폭(소리 크기) 조절 -->
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="text-slate-400"><i class="fa-solid fa-volume-high mr-1"></i>진폭 (Volume)</span>
+                                <span class="font-semibold text-purple-400" id="val-amp-2">0.5</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-[10px] text-slate-500">작음</span>
+                                <input type="range" id="slide-amp-2" min="0" max="1" step="0.01" value="0.5" class="w-full accent-purple-500 bg-slate-800 h-1.5 rounded-lg appearance-none cursor-pointer">
+                                <span class="text-[10px] text-slate-500">큼</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 광수 (D) -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between hover:border-slate-700 transition duration-200 relative overflow-hidden" id="card-singer-3">
+                    <div class="flex justify-between items-center mb-2">
+                        <div class="flex items-center gap-2">
+                            <span class="w-6 h-6 rounded-lg bg-blue-500 text-slate-950 font-black flex items-center justify-center text-xs">광</span>
+                            <h3 class="font-bold text-sm text-slate-200">광수 <span class="text-xs text-slate-400">(소프라노)</span></h3>
+                        </div>
+                        <span id="singer-3-badge" class="text-[10px] px-2 py-0.5 rounded-full font-semibold bg-blue-500/10 text-blue-400 border border-blue-500/20">목소리가 너무 큼!</span>
+                    </div>
+                    <!-- 파형 캔버스 -->
+                    <div class="relative w-full h-24 bg-slate-950 rounded-xl border border-slate-800 overflow-hidden mb-3">
+                        <canvas id="canvas-singer-3" class="w-full h-full"></canvas>
+                        <span class="absolute top-1 right-2 text-[10px] text-blue-400 font-mono"><i class="fa-solid fa-wave-sine"></i> 광수 파형 (Sharp Wave)</span>
+                    </div>
+                    <!-- 슬라이더 및 수치 -->
+                    <div class="space-y-3">
+                        <!-- 진동수(주파수) 조절 -->
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="text-slate-400"><i class="fa-solid fa-wave-square mr-1"></i>진동수 (Pitch)</span>
+                                <span class="font-semibold text-indigo-400" id="val-freq-3">250 Hz</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-[10px] text-slate-500">낮음</span>
+                                <input type="range" id="slide-freq-3" min="200" max="400" value="250" class="w-full accent-indigo-500 bg-slate-800 h-1.5 rounded-lg appearance-none cursor-pointer">
+                                <span class="text-[10px] text-slate-500">높음</span>
+                            </div>
+                        </div>
+                        <!-- 진폭(소리 크기) 조절 -->
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="text-slate-400"><i class="fa-solid fa-volume-high mr-1"></i>진폭 (Volume)</span>
+                                <span class="font-semibold text-purple-400" id="val-amp-3">0.95</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-[10px] text-slate-500">작음</span>
+                                <input type="range" id="slide-amp-3" min="0" max="1" step="0.01" value="0.95" class="w-full accent-purple-500 bg-slate-800 h-1.5 rounded-lg appearance-none cursor-pointer">
+                                <span class="text-[10px] text-slate-500">큼</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- 하단: 네 명의 파형이 겹쳐져 생성되는 아카펠라 최종 화음 파형 모니터 -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl">
+                <div class="flex justify-between items-center mb-3">
+                    <h3 class="font-bold text-base text-slate-200 flex items-center gap-2">
+                        <i class="fa-solid fa-wave-square text-indigo-400"></i> 아카펠라 최종 합성 파형 (Total Acapella Spectrum)
+                    </h3>
+                    <span class="text-xs text-slate-400 font-mono" id="mix-wave-status">현재 상태: 불협화음</span>
+                </div>
+                <!-- 종합 파형 캔버스 -->
+                <div class="w-full h-32 bg-slate-950 rounded-xl border border-slate-800 overflow-hidden relative">
+                    <canvas id="canvas-mixed" class="w-full h-full"></canvas>
+                    <div class="absolute inset-0 bg-gradient-to-t from-indigo-500/5 to-transparent pointer-events-none"></div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- 원리 설명 모달 (도움말) -->
+    <div id="modal-help" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm hidden p-4">
+        <div class="bg-slate-900 border border-slate-800 max-w-lg w-full rounded-2xl p-6 shadow-2xl relative">
+            <button id="btn-close-modal" class="absolute top-4 right-4 text-slate-400 hover:text-slate-200 text-lg">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            <h3 class="text-xl font-bold text-indigo-400 mb-4 flex items-center gap-2">
+                <i class="fa-solid fa-circle-info"></i> 소리와 음색의 과학적 원리
+            </h3>
+            
+            <div class="space-y-4 text-sm text-slate-300">
+                <div class="p-3 bg-slate-950 rounded-xl border border-slate-800">
+                    <h4 class="font-bold text-indigo-300 mb-1 flex items-center gap-1.5">
+                        <i class="fa-solid fa-wave-square"></i> 음색과 배음 (Harmonics)
+                    </h4>
+                    <p class="text-xs text-slate-400 leading-relaxed">
+                        모든 가수가 같은 음을 불러도 목소리가 다르게 들리는 이유는 <strong>음색(맵시)</strong>이 다르기 때문입니다. 소리는 하나의 기본 주파수 외에도 정수배 주파수들을 가진 <strong>배음</strong>이 합쳐진 독특한 파형을 그립니다.
+                    </p>
+                </div>
+
+                <div class="p-3 bg-slate-950 rounded-xl border border-slate-800">
+                    <h4 class="font-bold text-pink-300 mb-1 flex items-center gap-1.5">
+                        <i class="fa-solid fa-waveform-path"></i> 가창자별 소리 설계
+                    </h4>
+                    <ul class="list-disc pl-4 text-xs text-slate-400 space-y-1">
+                        <li><strong>세찬 (베이스)</strong>: 정제되고 정숙한 저음을 내는 순수 사인파입니다.</li>
+                        <li><strong>지효 (테너)</strong>: 제2배음이 더해져 따뜻하고 풍만한 울림을 줍니다.</li>
+                        <li><strong>재석 (알토)</strong>: 제3배음이 혼합되어 몽환적이고 독특한 파인 곡선을 가집니다.</li>
+                        <li><strong>광수 (소프라노)</strong>: 여러 고조파 배음들이 화려하게 더해져 밝고 곧게 뻗어 나갑니다.</li>
+                    </ul>
+                </div>
+
+                <div class="p-3 bg-slate-950 rounded-xl border border-slate-800">
+                    <h4 class="font-bold text-yellow-300 mb-1 flex items-center gap-1.5">
+                        <i class="fa-solid fa-award"></i> 완벽한 4부 화음 튜닝법
+                    </h4>
+                    <p class="text-xs text-slate-400 leading-relaxed">
+                        화음이 잘 맞는 소리는 주파수가 특정 비율(예: 4:5:6:8)을 가집니다. 본 게임의 미션 목표 음은 <strong>도(130Hz) - 미(165Hz) - 솔(196Hz) - 도(261Hz)</strong> 로써, 완벽한 메이저 화음 비를 이룹니다.
+                    </p>
+                </div>
+            </div>
+
+            <div class="mt-6 text-center">
+                <button id="btn-modal-start" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-6 py-2.5 rounded-xl transition duration-200 text-sm shadow-md">
+                    원리 이해 완료! 게임하러 가기
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 푸터 -->
+    <footer class="max-w-6xl w-full mx-auto px-4 mt-4 text-center text-xs text-slate-500">
+        <p>© 2026 아카펠라 하모닉스 에듀케이션 - 물리와 음악의 환상적인 만남</p>
+    </footer>
+
+    <!-- 자바스크립트 로직 -->
+    <script>
+        // Web Audio API 상태 관련 변수
+        let audioCtx = null;
+        let oscillators = [];
+        let gainNodes = [];
+        let masterGain = null;
+        let isAudioPlaying = false;
+
+        // 게임 설정 (초기값, 타겟값 및 배음 테이블 설계)
+        const singers = [
+            {
+                id: 0,
+                name: '세찬 (베이스)',
+                role: 'Bass',
+                freq: 80,
+                amp: 0.50,
+                targetFreq: 130, // C3 (도)
+                targetAmp: 0.60,
+                toleranceFreq: 8,
+                toleranceAmp: 0.15,
+                color: '#ef4444', // Red
+                isOk: false,
+                // 파형의 수학적 형태 정의 (기본파 1.0)
+                waveFunc: (a) => Math.sin(a),
+                // Web Audio API를 위한 배음 데이터 (진폭 성분)
+                harmonics: {
+                    real: [0, 1.0], // 기본음만 있음 (Pure Sine)
+                    imag: [0, 0.0]
+                }
+            },
+            {
+                id: 1,
+                name: '지효 (테너)',
+                role: 'Tenor',
+                freq: 120,
+                amp: 0.10,
+                targetFreq: 165, // E3 (미)
+                targetAmp: 0.55,
+                toleranceFreq: 10,
+                toleranceAmp: 0.15,
+                color: '#f97316', // Orange
+                isOk: false,
+                // 기본음 + 제2배음 (쌍봉우리)
+                waveFunc: (a) => Math.sin(a) + 0.45 * Math.sin(2 * a),
+                harmonics: {
+                    real: [0, 1.0, 0.45],
+                    imag: [0, 0.0, 0.0]
+                }
+            },
+            {
+                id: 2,
+                name: '재석 (알토)',
+                role: 'Alto',
+                freq: 310,
+                amp: 0.50,
+                targetFreq: 196, // G3 (솔)
+                targetAmp: 0.50,
+                toleranceFreq: 12,
+                toleranceAmp: 0.15,
+                color: '#ec4899', // Pink
+                isOk: false,
+                // 기본음 + 제3배음 (독특한 굴곡)
+                waveFunc: (a) => Math.sin(a) + 0.35 * Math.sin(3 * a),
+                harmonics: {
+                    real: [0, 1.0, 0.0, 0.35],
+                    imag: [0, 0.0, 0.0, 0.0]
+                }
+            },
+            {
+                id: 3,
+                name: '광수 (소프라노)',
+                role: 'Soprano',
+                freq: 250,
+                amp: 0.95,
+                targetFreq: 261.6, // C4 (도)
+                targetAmp: 0.45,
+                toleranceFreq: 15,
+                toleranceAmp: 0.15,
+                color: '#3b82f6', // Blue
+                isOk: false,
+                // 기본음 + 제2배음 + 제4배음 (매우 밝고 뾰족함)
+                waveFunc: (a) => Math.sin(a) + 0.3 * Math.sin(2 * a) + 0.2 * Math.sin(4 * a),
+                harmonics: {
+                    real: [0, 1.0, 0.3, 0.0, 0.2],
+                    imag: [0, 0.0, 0.0, 0.0, 0.0]
+                }
+            }
+        ];
+
+        // Canvas & Animation 설정
+        const canvases = [];
+        const ctxs = [];
+        let mixCanvas = null;
+        let mixCtx = null;
+        let animationFrameId = null;
+        let phaseOffset = 0;
+
+        // UI 엘리먼트 수집
+        const btnAudioInit = document.getElementById('btn-audio-init');
+        const audioBtnIcon = document.getElementById('audio-btn-icon');
+        const audioBtnText = document.getElementById('audio-btn-text');
+        const btnHelp = document.getElementById('btn-help');
+        const modalHelp = document.getElementById('modal-help');
+        const btnCloseModal = document.getElementById('btn-close-modal');
+        const btnModalStart = document.getElementById('btn-modal-start');
+        const statusUnresolved = document.getElementById('status-unresolved');
+        const statusResolved = document.getElementById('status-resolved');
+        const mixWaveStatus = document.getElementById('mix-wave-status');
+        const statusCard = document.getElementById('status-card');
+
+        // 초기화
+        window.onload = function() {
+            initCanvases();
+            initSliders();
+            setupHelpModal();
+            updateAllSlidersDisplay();
+            
+            // 애니메이션 루프 시작
+            animateWaveforms();
+        };
+
+        // 캔버스 초기화
+        function initCanvases() {
+            singers.forEach((singer, index) => {
+                const canvas = document.getElementById(`canvas-singer-${index}`);
+                canvases.push(canvas);
+                ctxs.push(canvas.getContext('2d'));
+                resizeCanvas(canvas);
+            });
+
+            mixCanvas = document.getElementById('canvas-mixed');
+            mixCtx = mixCanvas.getContext('2d');
+            resizeCanvas(mixCanvas);
+
+            // 리사이즈 이벤트 대응
+            window.addEventListener('resize', () => {
+                canvases.forEach(resizeCanvas);
+                resizeCanvas(mixCanvas);
+            });
+        }
+
+        function resizeCanvas(canvas) {
+            const rect = canvas.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+        }
+
+        // Web Audio API 초기화 및 플레이 제어
+        function initAudio() {
+            if (audioCtx === null) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                masterGain = audioCtx.createGain();
+                masterGain.gain.setValueAtTime(0.25, audioCtx.currentTime); // 총량 마스터 볼륨 제한
+                masterGain.connect(audioCtx.destination);
+
+                // 각 가수의 오실레이터 생성
+                singers.forEach((singer, index) => {
+                    const osc = audioCtx.createOscillator();
+                    const gainNode = audioCtx.createGain();
+
+                    // 각 가수의 배음 성분 수치를 이용해 실제 주파수 스펙트럼 합성파 생성
+                    const real = new Float32Array(singer.harmonics.real);
+                    const imag = new Float32Array(singer.harmonics.imag);
+                    const customWave = audioCtx.createPeriodicWave(real, imag, {disableNormalization: false});
+                    
+                    osc.setPeriodicWave(customWave);
+                    osc.frequency.setValueAtTime(singer.freq, audioCtx.currentTime);
+                    
+                    // 초기 볼륨 설정
+                    gainNode.gain.setValueAtTime(singer.amp, audioCtx.currentTime);
+
+                    // 연결
+                    osc.connect(gainNode);
+                    gainNode.connect(masterGain);
+                    
+                    osc.start();
+
+                    oscillators.push(osc);
+                    gainNodes.push(gainNode);
+                });
+            }
+        }
+
+        function toggleAudio() {
+            if (!audioCtx) {
+                initAudio();
+            }
+
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+
+            if (!isAudioPlaying) {
+                // 재생 시작
+                masterGain.gain.setTargetAtTime(0.25, audioCtx.currentTime, 0.1);
+                isAudioPlaying = true;
+                audioBtnIcon.className = 'fa-solid fa-pause';
+                audioBtnText.textContent = '소리 멈춤';
+                btnAudioInit.classList.remove('bg-indigo-600', 'hover:bg-indigo-500');
+                btnAudioInit.classList.add('bg-rose-600', 'hover:bg-rose-500');
+            } else {
+                // 음소거 (재생 중단 효과)
+                masterGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.1);
+                isAudioPlaying = false;
+                audioBtnIcon.className = 'fa-solid fa-play';
+                audioBtnText.textContent = '소리 켜기';
+                btnAudioInit.classList.remove('bg-rose-600', 'hover:bg-rose-500');
+                btnAudioInit.classList.add('bg-indigo-600', 'hover:bg-indigo-500');
+            }
+        }
+
+        // 슬라이더 이벤트 설정
+        function initSliders() {
+            singers.forEach((singer, index) => {
+                const slideFreq = document.getElementById(`slide-freq-${index}`);
+                const slideAmp = document.getElementById(`slide-amp-${index}`);
+
+                // 주파수 슬라이더 조절 시
+                slideFreq.addEventListener('input', (e) => {
+                    const value = parseFloat(e.target.value);
+                    singer.freq = value;
+                    document.getElementById(`val-freq-${index}`).textContent = `${value} Hz`;
+                    
+                    // 오디오 주파수 실시간 반영
+                    if (oscillators[index] && audioCtx) {
+                        oscillators[index].frequency.setTargetAtTime(value, audioCtx.currentTime, 0.05);
+                    }
+                    checkMissionStatus();
+                });
+
+                // 진폭 슬라이더 조절 시
+                slideAmp.addEventListener('input', (e) => {
+                    const value = parseFloat(e.target.value);
+                    singer.amp = value;
+                    document.getElementById(`val-amp-${index}`).textContent = value.toFixed(2);
+                    
+                    // 오디오 볼륨 실시간 반영
+                    if (gainNodes[index] && audioCtx) {
+                        gainNodes[index].gain.setTargetAtTime(value, audioCtx.currentTime, 0.05);
+                    }
+                    checkMissionStatus();
+                });
+            });
+
+            btnAudioInit.addEventListener('click', toggleAudio);
+        }
+
+        // 개별 값 디스플레이 업데이트
+        function updateAllSlidersDisplay() {
+            singers.forEach((singer, index) => {
+                document.getElementById(`val-freq-${index}`).textContent = `${singer.freq} Hz`;
+                document.getElementById(`val-amp-${index}`).textContent = singer.amp.toFixed(2);
+            });
+        }
+
+        // 도움말 모달 핸들러
+        function setupHelpModal() {
+            btnHelp.addEventListener('click', () => {
+                modalHelp.classList.remove('hidden');
+            });
+            btnCloseModal.addEventListener('click', () => {
+                modalHelp.classList.add('hidden');
+            });
+            btnModalStart.addEventListener('click', () => {
+                modalHelp.classList.add('hidden');
+                if (!isAudioPlaying) {
+                    toggleAudio();
+                }
+            });
+        }
+
+        // 미션 달성 체크 로직
+        function checkMissionStatus() {
+            let allPassed = true;
+
+            singers.forEach((singer, index) => {
+                const freqDiff = Math.abs(singer.freq - singer.targetFreq);
+                const ampDiff = Math.abs(singer.amp - singer.targetAmp);
+
+                const isFreqOk = freqDiff <= singer.toleranceFreq;
+                const isAmpOk = ampDiff <= singer.toleranceAmp;
+
+                const card = document.getElementById(`card-singer-${index}`);
+                const badge = document.getElementById(`singer-${index}-badge`);
+
+                if (isFreqOk && isAmpOk) {
+                    singer.isOk = true;
+                    card.classList.add('border-emerald-500/60', 'bg-emerald-950/20');
+                    card.classList.remove('border-slate-800');
+                    badge.className = "text-[10px] px-2 py-0.5 rounded-full font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20";
+                    badge.textContent = "화음 조율됨 (OK)";
+                } else {
+                    singer.isOk = false;
+                    allPassed = false;
+                    card.classList.remove('border-emerald-500/60', 'bg-emerald-950/20');
+                    card.classList.add('border-slate-800');
+
+                    badge.className = "text-[10px] px-2 py-0.5 rounded-full font-semibold bg-red-500/10 text-red-400 border border-red-500/20";
+                    if (!isFreqOk && !isAmpOk) {
+                        badge.textContent = "음높이/크기 둘 다 안맞음";
+                    } else if (!isFreqOk) {
+                        badge.textContent = singer.freq < singer.targetFreq ? "음이 낮음 ↗" : "음이 높음 ↘";
+                    } else {
+                        badge.textContent = singer.amp < singer.targetAmp ? "소리가 너무 작음 ↗" : "소리가 너무 큼 ↘";
+                    }
+                }
+            });
+
+            if (allPassed) {
+                statusUnresolved.classList.add('hidden');
+                statusResolved.classList.remove('hidden');
+                mixWaveStatus.textContent = "현재 상태: 최고조의 천상 화음 (C Major Perfect)";
+                mixWaveStatus.className = "text-xs text-yellow-400 font-bold animate-pulse";
+                statusCard.classList.add('border-yellow-500/50', 'bg-gradient-to-tr', 'from-slate-900', 'to-indigo-950/40', 'glow-gold');
+                
+                if (masterGain && audioCtx) {
+                    masterGain.gain.setTargetAtTime(0.35, audioCtx.currentTime, 0.2);
+                }
+            } else {
+                statusUnresolved.classList.remove('hidden');
+                statusResolved.classList.add('hidden');
+                mixWaveStatus.textContent = "현재 상태: 불협화음";
+                mixWaveStatus.className = "text-xs text-slate-400 font-mono";
+                statusCard.classList.remove('border-yellow-500/50', 'bg-gradient-to-tr', 'from-slate-900', 'to-indigo-950/40', 'glow-gold');
+                
+                if (masterGain && audioCtx && isAudioPlaying) {
+                    masterGain.gain.setTargetAtTime(0.20, audioCtx.currentTime, 0.2);
+                }
+            }
+        }
+
+        // 실시간 사인파 드로잉 애니메이션 루프
+        function animateWaveforms() {
+            phaseOffset += 0.08;
+
+            // 1. 각 가수별 독특한 맵시의 배음 파형 그리기
+            singers.forEach((singer, index) => {
+                const canvas = canvases[index];
+                const ctx = ctxs[index];
+                if (!canvas) return;
+
+                const width = canvas.width;
+                const height = canvas.height;
+                const dpr = window.devicePixelRatio || 1;
+
+                ctx.clearRect(0, 0, width, height);
+
+                // 배경 센터 가이드 라인
+                ctx.beginPath();
+                ctx.strokeStyle = '#1e293b';
+                ctx.lineWidth = 1 * dpr;
+                ctx.moveTo(0, height / 2);
+                ctx.lineTo(width, height / 2);
+                ctx.stroke();
+
+                // 가수의 고유 배음 파형 그리기
+                ctx.beginPath();
+                ctx.strokeStyle = singer.color;
+                ctx.lineWidth = 2 * dpr;
+                ctx.lineCap = 'round';
+
+                if (singer.isOk) {
+                    ctx.shadowBlur = 10;
+                    ctx.shadowColor = singer.color;
+                } else {
+                    ctx.shadowBlur = 0;
+                }
+
+                const visualAmplitude = singer.amp * (height / 3.4); // 오버플로우 방지용 진폭 가이드라인
+                const visualFrequency = (singer.freq / 100) * 0.12;
+
+                for (let x = 0; x < width; x++) {
+                    const angle = x * visualFrequency - phaseOffset;
+                    // 가수가 정의하는 고유의 다배음 맵시 함수(waveFunc) 호출
+                    const waveShape = singer.waveFunc(angle);
+                    const y = height / 2 + waveShape * visualAmplitude;
+                    
+                    if (x === 0) {
+                        ctx.moveTo(x, y);
+                    } else {
+                        ctx.lineTo(x, y);
+                    }
+                }
+                ctx.stroke();
+                ctx.shadowBlur = 0;
+            });
+
+            // 2. 네 가수의 파형을 합산한 종합 아카펠라 스펙트럼 그리기
+            if (mixCanvas && mixCtx) {
+                const mWidth = mixCanvas.width;
+                const mHeight = mixCanvas.height;
+                const dpr = window.devicePixelRatio || 1;
+
+                mixCtx.clearRect(0, 0, mWidth, mHeight);
+
+                // 센터 가이드 라인
+                mixCtx.beginPath();
+                mixCtx.strokeStyle = '#1e293b';
+                mixCtx.lineWidth = 1 * dpr;
+                mixCtx.moveTo(0, mHeight / 2);
+                mixCtx.lineTo(mWidth, mHeight / 2);
+                mixCtx.stroke();
+
+                // 종합 파형 렌더링 (각 가수의 고유 맵시가 고스란히 더해집니다)
+                mixCtx.beginPath();
+                
+                const isAllOk = singers.every(s => s.isOk);
+                if (isAllOk) {
+                    mixCtx.strokeStyle = '#fbbf24'; // Golden Yellow
+                    mixCtx.lineWidth = 3 * dpr;
+                    mixCtx.shadowBlur = 15;
+                    mixCtx.shadowColor = 'rgba(251, 191, 36, 0.8)';
+                } else {
+                    mixCtx.strokeStyle = '#6366f1'; // Indigo-Purple
+                    mixCtx.lineWidth = 2 * dpr;
+                    mixCtx.shadowBlur = 0;
+                }
+
+                for (let x = 0; x < mWidth; x++) {
+                    let totalY = 0;
+
+                    // 파동 중첩의 원리 (Superposition Principle)
+                    singers.forEach((singer) => {
+                        const visualAmplitude = singer.amp * (mHeight / 11.5); // 합성 스케일 한도 조절
+                        const visualFrequency = (singer.freq / 100) * 0.12;
+                        const angle = x * visualFrequency - phaseOffset;
+                        totalY += singer.waveFunc(angle) * visualAmplitude;
+                    });
+
+                    const finalY = mHeight / 2 + totalY;
+
+                    if (x === 0) {
+                        mixCtx.moveTo(x, finalY);
+                    } else {
+                        mixCtx.lineTo(x, finalY);
+                    }
+                }
+                mixCtx.stroke();
+                mixCtx.shadowBlur = 0;
+            }
+
+            animationFrameId = requestAnimationFrame(animateWaveforms);
+        }
+    </script>
+</body>
+</html>
